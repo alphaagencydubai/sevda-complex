@@ -1,0 +1,22 @@
+{
+  "name": "sevda-complex",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node test.cjs",
+    "build": "esbuild app.jsx --bundle --minify --outfile=docs/app.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "lucide-react": "^1.87.0",
+    "playwright": "^1.65.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6"
+  }
+}
