@@ -1,9 +1,10 @@
-const version = "sevda-complex-01";
+const version = "sevda-complex-02";
 const files = [
   "./",
   "index.html",
-  "app.js",
-  "style.css",
+  "alpha.webp",
+  "app.js?v=2",
+  "style.css?v=2",
   "mark.svg",
   "word.svg",
   "hero.webp",
@@ -24,7 +25,8 @@ self.oninstall = (e) =>
       .open(version)
       .then((c) =>
         c.addAll(files.map((f) => new Request(f, { cache: "reload" }))),
-      ),
+      )
+      .then(() => self.skipWaiting()),
   );
 self.onactivate = (e) =>
   e.waitUntil(

@@ -405,41 +405,79 @@ nav {
     0 10px 40px #27212c29,
     0 2px 6px #27212c10;
 }
-nav > div {
-  display: flex;
-  width: 0;
-  opacity: 0;
-  overflow: hidden;
-  transition:
-    width 0.55s var(--spring),
-    opacity 0.25s,
-    transform 0.48s var(--spring);
-  transform: scale(0.8);
+nav {
+  --p: 1;
+  --rail: min(490px, calc(100vw - 90px));
+  --end: 50px;
+  --h: 50px;
+  width: calc(14px + var(--end) + var(--rail) * var(--p));
+  height: calc(14px + var(--h));
+  contain: layout style;
+  transform: translate3d(-50%, 0, 0);
+  -webkit-backdrop-filter: blur(15px) saturate(145%);
+  backdrop-filter: blur(15px) saturate(145%);
 }
-nav.expanded > div {
-  width: min(490px, calc(100vw - 90px));
-  opacity: 1;
-  transform: none;
+nav > div {
+  position: absolute;
+  inset-inline-start: 6px;
+  display: flex;
+  width: var(--rail);
+  height: var(--h);
+  opacity: clamp(0, calc((var(--p) - 0.5) * 2.25), 1);
+  clip-path: inset(0 calc((1 - var(--p)) * 100%) 0 0 round 40px);
+}
+[dir="rtl"] nav > div {
+  clip-path: inset(0 0 0 calc((1 - var(--p)) * 100%) round 40px);
+}
+nav > div::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  width: 25%;
+  height: 100%;
+  background: var(--ink);
+  border-radius: 60px;
+  transform: translateX(calc(var(--tab) * 100%));
+  transition: transform 0.42s cubic-bezier(0.24, 0.78, 0.2, 1);
+}
+[dir="rtl"] nav > div::before {
+  transform: translateX(calc(var(--tab) * -100%));
 }
 nav button {
+  position: relative;
   white-space: nowrap;
   background: transparent;
-  height: 50px;
+  height: var(--h);
   padding: 0;
   min-width: 0;
   flex: 1;
+  transition:
+    color 0.25s,
+    transform 0.23s;
 }
 nav button[aria-current] {
-  background: var(--ink);
   color: white;
 }
-.handle {
-  width: 50px;
-  flex: none;
-  transition: transform 0.45s var(--spring);
+nav button:focus-visible {
+  outline-offset: -4px;
 }
-nav:not(.expanded) .handle {
-  transform: rotate(180deg);
+.handle {
+  position: absolute;
+  inset-inline-end: 6px;
+  width: var(--end);
+  flex: none;
+}
+.handle svg {
+  position: absolute;
+}
+.handle svg:first-child {
+  opacity: var(--p);
+  transform: rotate(calc((1 - var(--p)) * -90deg));
+}
+.handle svg:last-child {
+  opacity: calc(1 - var(--p));
+  transform: rotate(calc(var(--p) * 90deg));
 }
 footer {
   text-align: center;
@@ -646,34 +684,184 @@ blockquote {
 .switch.on span {
   transform: translateX(20px);
 }
-#splash {
+
+.powered,
+.boot-alpha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+}
+.powered {
+  margin-top: 28px;
+  padding: 20px 4px 0;
+  border-top: 1px solid #302f331a;
+}
+.powered img {
+  height: auto;
+}
+.powered small {
+  font-size: 10.5px;
+  margin: 0;
+  line-height: 1.2;
+}
+.powered b {
+  display: block;
+  font-size: 15px;
+  margin-top: 3px;
+  line-height: 1.2;
+}
+.powered span {
+  margin-left: auto;
+  font-size: 12px;
+  color: #666167;
+}
+.boot-alpha {
+  position: absolute;
+  bottom: max(30px, calc(env(safe-area-inset-bottom) + 20px));
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  animation: appear 0.55s 0.15s both;
+}
+.boot-alpha span {
+  border-left: 1px solid #302f333a;
+  padding-left: 12px;
+}
+html {
+  scrollbar-gutter: stable;
+}
+.booting,
+.arriving {
+  overflow: hidden;
+}
+#splash:not([hidden]) {
   position: fixed;
   inset: 0;
   display: grid;
   place-items: center;
-  background: #faf9f7;
   z-index: 20;
-  transition:
-    opacity 0.35s,
-    visibility 0.35s;
 }
-#splash img {
-  width: 76px;
-  animation: bloom 0.85s var(--spring);
+#splash::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #faf9f7;
 }
-#splash.away {
-  opacity: 0;
+#splash svg {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 64px;
+  stroke-width: 13.5;
+  overflow: visible;
+}
+.boot-word {
+  position: absolute;
+  top: calc(50% + 30px);
+  width: 134px;
+  animation: appear 0.65s 0.58s var(--spring) both;
+}
+#splash [pathLength] {
+  stroke-dasharray: 1;
+  animation: draw 0.85s cubic-bezier(0.35, 0.1, 0.22, 1) both;
+}
+#splash circle {
+  transform-origin: center;
+  transform: rotate(-90deg);
+}
+#splash path[pathLength] {
+  animation-delay: 0.16s;
+}
+#splash path[fill] {
+  transform-box: fill-box;
+  transform-origin: 80% 95%;
+  animation: petal 0.62s 0.34s cubic-bezier(0.2, 0.76, 0.21, 1.08) both;
+}
+#splash path:nth-child(4) {
+  animation-delay: 0.43s;
+}
+#splash path:nth-child(5) {
+  animation-delay: 0.52s;
+  transform-origin: 50% 100%;
+  --tilt: -30deg;
+}
+#splash path:nth-child(6) {
+  animation-delay: 0.61s;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes petal {
+  from {
+    opacity: 0;
+    transform: rotate(var(--tilt, 30deg)) scale(0.28);
+  }
+}
+.arriving #splash::before {
+  animation: depart 0.42s 0.21s ease both;
+}
+.arriving .boot-word,
+.arriving .boot-alpha {
+  animation: depart 0.24s ease both;
+}
+@keyframes depart {
+  to {
+    opacity: 0;
+  }
+}
+.arriving .brand img:first-child {
   visibility: hidden;
 }
-@keyframes bloom {
+.booting main,
+.booting nav,
+.booting .portrait,
+.booting .copy > * {
+  animation-play-state: paused;
+}
+main {
+  animation: appear 0.46s var(--spring) backwards;
+}
+.arriving main {
+  animation-delay: 0.19s;
+}
+.arriving nav {
+  animation: dock-in 0.42s 0.22s var(--spring) both;
+}
+@keyframes dock-in {
   from {
-    transform: scale(0.75) rotate(-20deg);
-    filter: grayscale(1);
-    opacity: 0.2;
+    opacity: 0;
+    transform: translate3d(-50%, 24px, 0);
   }
-  60% {
-    transform: scale(1.04);
+}
+.portrait {
+  animation: focus-in 4.8s cubic-bezier(0.18, 0.62, 0.23, 1) both;
+}
+@keyframes focus-in {
+  from {
+    scale: 1.085;
   }
+  to {
+    scale: 1;
+  }
+}
+.copy > * {
+  animation: appear 0.62s 0.19s var(--spring) both;
+}
+.copy h1 {
+  animation-delay: 0.26s;
+}
+.copy p {
+  animation-delay: 0.33s;
+}
+.copy button {
+  animation-delay: 0.4s;
+  animation-fill-mode: backwards;
 }
 @keyframes appear {
   from {
@@ -873,16 +1061,10 @@ blockquote {
   .sheet {
     padding: 20px 19px calc(24px + env(safe-area-inset-bottom));
   }
-  .handle {
-    width: 44px;
-  }
-  nav.expanded > div {
-    width: min(360px, calc(100vw - 78px));
-  }
-  nav button {
-    height: 54px;
-  }
   nav {
+    --end: 48px;
+    --h: 54px;
+    --rail: min(360px, calc(100vw - 82px));
     bottom: calc(11px + env(safe-area-inset-bottom));
   }
   .plain {
@@ -925,4 +1107,37 @@ html {
 }
 .sheet .row {
   scroll-margin-bottom: 20px;
+}
+#splash circle {
+  transform-box: fill-box;
+}
+nav > div button:nth-child(3) {
+  opacity: clamp(0, calc((var(--p) - 0.67) * 6), 1);
+}
+nav > div button:nth-child(4) {
+  opacity: clamp(0, calc((var(--p) - 0.91) * 14), 1);
+}
+nav > div::before {
+  opacity: clamp(0, calc((var(--p) - var(--tab) * 0.23 - 0.22) * 14), 1);
+}
+dialog[open]::backdrop {
+  animation: veil 0.28s ease;
+}
+dialog.leaving {
+  pointer-events: none;
+  animation: sheet-out 0.2s ease-in both;
+}
+dialog.leaving::backdrop {
+  animation: depart 0.2s ease both;
+}
+@keyframes veil {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet-out {
+  to {
+    opacity: 0;
+    transform: translateY(42px);
+  }
 }

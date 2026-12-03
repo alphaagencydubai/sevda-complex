@@ -1,3 +1,4 @@
+import { launch, watchScroll, useDock } from "./motion";
 import React, { useState as state, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -276,19 +277,22 @@ function App() {
   }
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
-    const obs = new IntersectionObserver((entries) => {
-      for (let e of entries)
-        if (e.isIntersecting) {
-          e.target.animate(
-            [
-              { opacity: 0.45, translate: "0 14px" },
-              { opacity: 1, translate: "0 0" },
-            ],
-            { duration: 480, easing: "cubic-bezier(.2,.78,.16,1)" },
-          );
-          obs.unobserve(e.target);
-        }
-    });
+    const obs = new IntersectionObserver(
+      (entries) => {
+        for (let e of entries)
+          if (e.isIntersecting) {
+            e.target.animate(
+              [
+                { opacity: 0.75, translate: "0 10px" },
+                { opacity: 1, translate: "0 0" },
+              ],
+              { duration: 480, easing: "cubic-bezier(.2,.78,.16,1)" },
+            );
+            obs.unobserve(e.target);
+          }
+      },
+      { rootMargin: "0px 0px 24px" },
+    );
     document
       .querySelectorAll("main .tile, main .box, main .extras")
       .forEach((x) => {
@@ -319,15 +323,7 @@ function App() {
     return () => clearTimeout(timer);
   }, [toast]);
   useEffect(() => {
-    let y = 0;
-    onscroll = () => {
-      if (document.querySelector("dialog[open]")) return;
-      let v = window.scrollY;
-      if (Math.abs(v - y) > 44) {
-        N(v < y || v < 80);
-        y = v;
-      }
-    };
+    watchScroll(N);
     onhashchange = () => {
       reset();
       P(Math.max(0, routes.indexOf(location.hash.slice(1))));
@@ -340,11 +336,9 @@ function App() {
         D(JSON.parse(e.newValue));
       }
     };
-    setTimeout(
-      () => document.querySelector("#splash").classList.add("away"),
-      780,
-    );
+    launch();
   }, []);
+  useDock(nav, page !== 4);
   useEffect(() => {
     let d = document.querySelector("dialog");
     if (modal) {
@@ -356,6 +350,16 @@ function App() {
       document.body.style.overflow = "";
     }
   }, [modal]);
+  function dismiss() {
+    const d = document.querySelector("dialog");
+    if (d.classList.contains("leaving")) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return M(null);
+    d.classList.add("leaving");
+    setTimeout(() => {
+      M((current) => (current === modal ? null : current));
+      d.classList.remove("leaving");
+    }, 200);
+  }
   function sheet(kind, x = {}) {
     M({ kind, x });
   }
@@ -1178,7 +1182,7 @@ function App() {
       head = (y) => (
         <div className="between">
           <h2>{y}</h2>
-          {icon(X, close, () => M(null))}
+          {icon(X, close, dismiss)}
         </div>
       ),
       num = { type: "number", min: 0, max: 1e9, required: true },
@@ -1583,13 +1587,25 @@ function App() {
       <footer>
         {btn(t("Install SEVDA", "نصب سودا"), () => sheet("install"), Download)}
         {btn(titles[4], () => go(4), LayoutDashboard)}
-        <small>
-          SEVDA COMPLEX · {t("Demo by Alpha Agency", "نسخه نمایشی آلفا ایجنسی")}
-        </small>
+        <a
+          className="powered"
+          dir="ltr"
+          href="https://alphaa.agency"
+          target="_blank"
+          rel="noopener"
+          aria-label="Powered by Alpha Agency"
+        >
+          <img src="alpha.webp" alt="" width="34" height="26" />
+          <div>
+            <small>Powered by</small>
+            <b>Alpha Agency</b>
+          </div>
+          <span>© {new Date().getFullYear()} SEVDA</span>
+        </a>
       </footer>
       {page !== 4 && (
         <nav className={nav ? "expanded" : ""}>
-          <div inert={!nav}>
+          <div inert={!nav} style={{ "--tab": page }}>
             {titles.slice(0, 4).map((a, i) => (
               <button
                 key={i}
@@ -1607,14 +1623,18 @@ function App() {
             aria-label={nav ? close : t("Menu", "منو")}
             onClick={() => N(!nav)}
           >
-            {nav ? <ChevronDown /> : <Menu />}
+            <ChevronDown />
+            <Menu />
           </button>
         </nav>
       )}
       <dialog
-        onCancel={() => M(null)}
+        onCancel={(e) => {
+          e.preventDefault();
+          dismiss();
+        }}
         onClick={(e) => {
-          if (e.target === e.currentTarget) M(null);
+          if (e.target === e.currentTarget) dismiss();
         }}
       >
         {modal && (
