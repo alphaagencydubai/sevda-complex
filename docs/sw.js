@@ -1,17 +1,14 @@
-const version = "sevda-complex-02";
+const version = "sevda-complex-03";
 const files = [
   "./",
   "index.html",
   "alpha.webp",
-  "app.js?v=2",
-  "style.css?v=2",
+  "app.js?v=3",
+  "style.css?v=3",
   "mark.svg",
   "word.svg",
-  "hero.webp",
-  "0.webp",
-  "1.webp",
-  "2.webp",
-  "3.webp",
+  "hero.webp?v=3",
+  ...[0, 1, 2, 3, 4, 5, 6, "hair", "bridal"].map((name) => name + ".webp?v=3"),
   "Regular.woff2",
   "Bold.woff2",
   "manifest.json",

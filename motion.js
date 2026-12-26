@@ -95,7 +95,7 @@ export async function launch() {
       return;
     }
     const hero = new Image();
-    if (document.querySelector(".hero")) hero.src = "hero.webp";
+    if (document.querySelector(".hero")) hero.src = "hero.webp?v=3";
     await Promise.all([
       wait(
         Math.max(

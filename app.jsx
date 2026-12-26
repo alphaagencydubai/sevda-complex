@@ -41,6 +41,16 @@ const key = "sevda-demo-v1",
   uid = () => crypto.randomUUID(),
   pad = (n) => String(n).padStart(2, "0"),
   time = (n) => pad(Math.floor(n / 60)) + ":" + pad(n % 60);
+const dateFormats = new Map();
+function localDate(l, d, o) {
+  const key = l + JSON.stringify(o);
+  if (!dateFormats.has(key))
+    dateFormats.set(
+      key,
+      new Intl.DateTimeFormat(l, { ...o, timeZone: "Asia/Tehran" }),
+    );
+  return dateFormats.get(key).format(new Date(d + "T12:00:00Z"));
+}
 function day(i = 0) {
   let d = new Date(Date.now() + 12600000 + i * 86400000);
   return d.toISOString().slice(0, 10);
@@ -171,10 +181,7 @@ function App() {
     n = (x) => Number(x).toLocaleString(l),
     digits = (x) => (en ? x : String(x).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d])),
     fmt = (d, o = { weekday: "short", day: "numeric", month: "short" }) =>
-      new Date(d + "T12:00:00Z").toLocaleDateString(l, {
-        ...o,
-        timeZone: "Asia/Tehran",
-      }),
+      localDate(l, d, o),
     money = (x) => n(x) + t(" toman", " تومان"),
     label = (x) => x?.[l],
     ar = (i) => t(...areas[i]),
@@ -237,7 +244,13 @@ function App() {
       </button>
     ),
     icon = (I, x, f, c = "") => (
-      <button type="button" className={"icon " + c} aria-label={x} onClick={f}>
+      <button
+        type="button"
+        className={"icon " + c}
+        aria-label={x}
+        aria-pressed={I === Heart ? c === "liked" : undefined}
+        onClick={f}
+      >
         <I />
       </button>
     );
@@ -252,7 +265,7 @@ function App() {
     });
   }
   function done(msg = t("Saved", "ذخیره شد")) {
-    M(null);
+    if (modal) dismiss();
     Z(msg);
   }
   function reset() {
@@ -339,10 +352,10 @@ function App() {
     launch();
   }, []);
   useDock(nav, page !== 4);
-  useEffect(() => {
+  React.useLayoutEffect(() => {
     let d = document.querySelector("dialog");
     if (modal) {
-      d.showModal();
+      if (!d.open) d.showModal();
       d.scrollTop = 0;
       document.body.style.overflow = "hidden";
     } else {
@@ -350,6 +363,55 @@ function App() {
       document.body.style.overflow = "";
     }
   }, [modal]);
+  React.useLayoutEffect(() => {
+    if (modal?.kind !== "book") return;
+    const rail = document.querySelector(".dates");
+    const sel = rail?.querySelector("[aria-pressed=true]");
+    if (!sel) return;
+    const offset =
+      sel.getBoundingClientRect().left -
+      rail.getBoundingClientRect().left +
+      (sel.offsetWidth - rail.clientWidth) / 2;
+    rail.scrollBy({ left: offset, behavior: "instant" });
+  }, [draft.staff, draft.s, modal?.kind]);
+  function drag(e) {
+    if (
+      !e.isPrimary ||
+      e.button !== 0 ||
+      e.target.closest("button") ||
+      !matchMedia("(max-width:680px)").matches
+    )
+      return;
+    const handle = e.currentTarget,
+      d = handle.closest("dialog"),
+      start = e.clientY,
+      began = performance.now();
+    handle.setPointerCapture(e.pointerId);
+    let dy = 0;
+    handle.onpointercancel = () => {
+      dy = 0;
+    };
+    handle.onpointermove = (ev) => {
+      dy = Math.max(0, ev.clientY - start);
+      d.style.translate = "0 " + dy + "px";
+    };
+    handle.onlostpointercapture = (ev) => {
+      handle.onlostpointercapture = handle.onpointermove = null;
+      const close =
+        dy > 105 || (dy > 36 && dy / (performance.now() - began) > 0.55);
+      d.style.translate = "";
+      if (!matchMedia("(prefers-reduced-motion:reduce)").matches) {
+        d.animate(
+          [
+            { translate: "0 " + dy + "px" },
+            { translate: "0 " + (close ? dy + 85 : 0) + "px" },
+          ],
+          { duration: close ? 200 : 290, easing: "cubic-bezier(.18,.78,.2,1)" },
+        );
+      }
+      if (close) dismiss();
+    };
+  }
   function dismiss() {
     const d = document.querySelector("dialog");
     if (d.classList.contains("leaving")) return;
@@ -377,20 +439,20 @@ function App() {
       !staff(id)?.on
     )
       return [];
+    const today = day(),
+      now = Date.now();
+    const conflicts = db.bookings.filter(
+      (x) =>
+        x.id !== b.id &&
+        x.date === d &&
+        x.status < 3 &&
+        (x.staff === id || x.client === b.client),
+    );
     let result = [];
     for (let m = db.open * 60; m + s.dur <= db.close * 60; m += 30) {
-      if (new Date(d + "T" + time(m) + ":00+03:30") <= Date.now()) continue;
-      if (
-        !db.bookings.some(
-          (x) =>
-            x.id !== b.id &&
-            x.date === d &&
-            x.status < 3 &&
-            (x.staff === id || x.client === b.client) &&
-            m < x.start + x.s.dur &&
-            x.start < m + s.dur,
-        )
-      )
+      if (today === d && new Date(d + "T" + time(m) + ":00+03:30") <= now)
+        continue;
+      if (!conflicts.some((x) => m < x.start + x.s.dur && x.start < m + s.dur))
         result.push(m);
     }
     return result;
@@ -401,7 +463,10 @@ function App() {
       ...b,
       s,
       staff: id,
-      date: dates.find((d) => slots(s, id, d, b).length) || day(),
+      date:
+        (b.date && slots(s, id, b.date, b).length
+          ? b.date
+          : dates.find((d) => slots(s, id, d, b).length)) || day(),
       start: null,
     });
   }
@@ -414,14 +479,15 @@ function App() {
     t(" min", " دقیقه") +
     " · " +
     (s.price ? money(s.price) : t("No booking fee", "بدون هزینه رزرو"));
-  let thumb = (i) =>
-    i < 4 ? (
-      <img className="thumb" src={i + ".webp"} alt="" />
-    ) : (
-      <span className="thumb">
-        {React.createElement([ShoppingBag, Coffee, Car][i - 4])}
-      </span>
-    );
+  let thumb = (i, id) => (
+    <img
+      className="thumb"
+      src={(id === "0" ? "hair" : id === "2" ? "bridal" : i) + ".webp?v=3"}
+      alt=""
+      width="54"
+      height="54"
+    />
+  );
   let address = t(
     "Opal Park Mall, Abyari St, Golshahr Square, El Goli, Tabriz",
     "تبریز، ائل‌گلی، فلکه گلشهر، خیابان آبیاری، مجتمع تجاری اوپال پارک",
@@ -477,12 +543,14 @@ function App() {
     </div>
   );
   let serviceRow = (s) => (
-    <div className="row" key={s.id}>
-      {thumb(s.area)}
-      <div className="grow">
-        <strong>{label(s)}</strong>
-        <small>{detail(s)}</small>
-      </div>
+    <div className="row service" key={s.id}>
+      <button className="service-open" onClick={() => booking(s)}>
+        {thumb(s.area, s.id)}
+        <div className="grow">
+          <strong>{label(s)}</strong>
+          <small>{detail(s)}</small>
+        </div>
+      </button>
       {icon(
         Heart,
         t("Favorite", "علاقه‌مندی"),
@@ -500,7 +568,7 @@ function App() {
   let badge = (a, i) => <span className={"badge b" + i}>{a[i]}</span>;
   let bookingRow = (b) => (
     <button className="row" key={b.id} onClick={() => sheet("visit", b)}>
-      {thumb(b.s.area)}
+      {thumb(b.s.area, b.s.id)}
       <div className="grow">
         <strong>{label(b.s)}</strong>
         <small>
@@ -533,7 +601,13 @@ function App() {
         />
       </label>
     ),
-    match = (x) => x.toLowerCase().includes(search.trim().toLowerCase());
+    normalize = (x) =>
+      x
+        .toLowerCase()
+        .replace(/ي/g, "ی")
+        .replace(/ك/g, "ک")
+        .replace(/[\s\u200c]+/g, ""),
+    match = (x) => normalize(x).includes(normalize(search));
   let submit = (f) => (e) => {
       e.preventDefault();
       f(Object.fromEntries(new FormData(e.currentTarget)));
@@ -599,7 +673,7 @@ function App() {
         <div className="tiles">
           {areas.slice(0, 4).map((_, i) => (
             <button className="tile" key={i} onClick={() => go(1, i)}>
-              <img src={i + ".webp"} alt="" />
+              <img src={i + ".webp?v=3"} alt="" />
               <span>
                 {ar(i)}
                 <ArrowUpRight />
@@ -627,15 +701,21 @@ function App() {
     );
   }
   function services() {
+    let results = active.filter(
+      (s) =>
+        (area < 0 || s.area === area) &&
+        match([s.fa, s.en, ...areas[s.area]].join(" ")),
+    );
     return (
       <>
         <h1>{t("Services & reservations", "خدمات و رزرو")}</h1>
         {notice}
         {searchBox}
-        <div className="wrap">
+        <div className="wrap filters">
           {[all, ...areas.map((_, i) => ar(i))].map((x, i) => (
             <button
               key={x}
+              aria-pressed={area === i - 1}
               className={area === i - 1 ? "dark" : ""}
               onClick={() => A(i - 1)}
             >
@@ -643,12 +723,21 @@ function App() {
             </button>
           ))}
         </div>
-        <div className="box">
-          {list(
-            active.filter(
-              (s) => (area < 0 || s.area === area) && match(s.fa + s.en),
-            ),
-            serviceRow,
+        <div className="box results" key={area}>
+          {results.length ? (
+            results.map(serviceRow)
+          ) : (
+            <div className="empty">
+              <p>{t("No matching services", "خدمتی با این مشخصات پیدا نشد")}</p>
+              {btn(
+                t("Clear filters", "پاک کردن فیلترها"),
+                () => {
+                  A(-1);
+                  Q("");
+                },
+                X,
+              )}
+            </div>
           )}
         </div>
       </>
@@ -1054,7 +1143,7 @@ function App() {
                     db[catalog].filter((x) => match(label(x) + ar(x.area))),
                     (x) => (
                       <div className="row" key={x.id}>
-                        {thumb(x.area)}
+                        {thumb(x.area, catalog === "services" ? x.id : null)}
                         <div className="grow">
                           {label(x)}
                           <small>{tab === 4 ? detail(x) : ar(x.area)}</small>
@@ -1180,8 +1269,8 @@ function App() {
   function contents({ kind: k, x }) {
     let ceo = page === 4,
       head = (y) => (
-        <div className="between">
-          <h2>{y}</h2>
+        <div className="between sheet-head" onPointerDown={drag}>
+          <h2 id="dialog-title">{y}</h2>
           {icon(X, close, dismiss)}
         </div>
       ),
@@ -1261,50 +1350,102 @@ function App() {
                 </>
               )}
               <div className="row">
-                {thumb(s.area)}
+                {thumb(s.area, s.id)}
                 <div>
                   <strong>{label(s)}</strong>
                   <small>{detail(s)}</small>
                 </div>
               </div>
-              <label>
-                {tabs[5]}
-                <select
-                  value={b.staff || ""}
-                  onChange={(e) => choose(b, s, e.target.value)}
-                >
-                  {db.team
-                    .filter((a) => a.area === s.area && a.on)
-                    .map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {label(a)}
-                      </option>
-                    ))}
-                </select>
-              </label>
-              <label>
-                {t("Date · Tehran time", "تاریخ · به وقت تهران")}
-                <select
-                  value={b.date}
-                  onChange={(e) =>
-                    B({ ...b, date: e.target.value, start: null })
-                  }
-                >
-                  {dates.map((d) => (
-                    <option
-                      key={d}
-                      disabled={!slots(s, b.staff, d, b).length}
-                      value={d}
+              {db.team.filter((a) => a.area === s.area && a.on).length > 1 && (
+                <label>
+                  {tabs[5]}
+                  <select
+                    value={b.staff || ""}
+                    onChange={(e) => choose(b, s, e.target.value)}
+                  >
+                    {db.team
+                      .filter((a) => a.area === s.area && a.on)
+                      .map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {label(a)}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              )}
+              <div className="slot-heading">
+                <CalendarDays />
+                {fmt(b.date, { month: "long", year: "numeric" })}
+                <div className="date-controls">
+                  {[-1, 1].map((sign) => (
+                    <button
+                      key={sign}
+                      aria-label={
+                        sign < 0
+                          ? t("Previous dates", "روزهای قبل")
+                          : t("Next dates", "روزهای بعد")
+                      }
+                      onClick={(e) => {
+                        const rail =
+                          e.currentTarget.closest(
+                            ".slot-heading",
+                          ).nextElementSibling;
+                        rail.scrollBy({
+                          left: sign * (en ? 1 : -1) * rail.clientWidth * 0.8,
+                          behavior: matchMedia(
+                            "(prefers-reduced-motion:reduce)",
+                          ).matches
+                            ? "instant"
+                            : "smooth",
+                        });
+                      }}
                     >
-                      {fmt(d)}
-                    </option>
+                      {React.createElement(
+                        sign > 0 === en ? ArrowRight : ArrowLeft,
+                      )}
+                    </button>
                   ))}
-                </select>
-              </label>
-              <div className="times">
+                </div>
+              </div>
+              <div className="dates">
+                {dates.map((d, i) => (
+                  <button
+                    key={d}
+                    aria-label={fmt(d)}
+                    disabled={!slots(s, b.staff, d, b).length}
+                    aria-pressed={d === b.date}
+                    onClick={(e) => {
+                      e.currentTarget.scrollIntoView({
+                        block: "nearest",
+                        inline: "center",
+                        behavior: matchMedia("(prefers-reduced-motion:reduce)")
+                          .matches
+                          ? "instant"
+                          : "smooth",
+                      });
+                      B({ ...b, date: d, start: null });
+                    }}
+                  >
+                    <small>
+                      {i === 0
+                        ? t("Today", "امروز")
+                        : fmt(d, { weekday: "short" })}
+                    </small>
+                    <strong>{fmt(d, { day: "numeric" })}</strong>
+                    <small>{fmt(d, { month: "short" })}</small>
+                  </button>
+                ))}
+              </div>
+              <div className="slot-heading">
+                <Clock />
+                {t("Available times", "ساعت‌های خالی")}
+                <small>{t("Tehran time", "به وقت تهران")}</small>
+              </div>
+              <div className="times" key={b.date}>
                 {times.map((m) => (
                   <button
                     key={m}
+                    aria-pressed={m === b.start}
                     className={m === b.start ? "dark" : ""}
                     onClick={() => B({ ...b, start: m })}
                   >
@@ -1315,26 +1456,42 @@ function App() {
               {!times.length && (
                 <p>{t("No slots for this team", "این تیم زمان خالی ندارد")}</p>
               )}
-              <button
-                className="full dark"
-                disabled={!times.includes(b.start)}
-                onClick={() => {
-                  if (!slots(s, b.staff, b.date, b).includes(b.start)) {
-                    choose(b, s, b.staff);
-                    return;
-                  }
-                  let visit = {
-                    paid: false,
-                    ...b,
-                    id: b.id || uid(),
-                    status: ceo ? 1 : 0,
-                  };
-                  put("bookings", visit);
-                  sheet("visit", visit);
-                }}
-              >
-                {t("Save demo booking", "ثبت رزرو نمایشی")}
-              </button>
+              <div className="commit">
+                <div aria-live="polite" className="chosen" key={b.start}>
+                  {times.includes(b.start) ? (
+                    <>
+                      <Check />
+                      {fmt(b.date)} ·{" "}
+                      <bdi dir="ltr">
+                        {digits(time(b.start))} –{" "}
+                        {digits(time(b.start + s.dur))}
+                      </bdi>
+                    </>
+                  ) : times.length ? (
+                    t("Choose a time", "یک ساعت انتخاب کنید")
+                  ) : null}
+                </div>
+                <button
+                  className="full dark"
+                  disabled={!times.includes(b.start)}
+                  onClick={() => {
+                    if (!slots(s, b.staff, b.date, b).includes(b.start)) {
+                      choose(b, s, b.staff);
+                      return;
+                    }
+                    let visit = {
+                      paid: false,
+                      ...b,
+                      id: b.id || uid(),
+                      status: ceo ? 1 : 0,
+                    };
+                    put("bookings", visit);
+                    M({ kind: "visit", x: visit, justSaved: true });
+                  }}
+                >
+                  {t("Save demo booking", "ثبت رزرو نمایشی")}
+                </button>
+              </div>
             </>
           )}
         </>
@@ -1356,6 +1513,12 @@ function App() {
       return (
         <>
           {head(label(x.s))}
+          {modal.justSaved && (
+            <div className="receipt" role="status">
+              <CalendarCheck />
+              {t("Demo booking saved", "نوبت نمایشی ثبت شد")}
+            </div>
+          )}
           {badge(bs, x.status)}
           <p>
             {name(client(x.client))} · {label(staff(x.staff))}
@@ -1629,6 +1792,7 @@ function App() {
         </nav>
       )}
       <dialog
+        aria-labelledby="dialog-title"
         onCancel={(e) => {
           e.preventDefault();
           dismiss();
@@ -1638,7 +1802,7 @@ function App() {
         }}
       >
         {modal && (
-          <div className="sheet" key={modal.kind}>
+          <div className={"sheet " + modal.kind} key={modal.kind}>
             {contents(modal)}
           </div>
         )}

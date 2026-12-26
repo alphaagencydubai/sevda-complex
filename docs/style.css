@@ -232,7 +232,7 @@ main,
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: url(hero.webp) center 26% / cover;
+  background: url(hero.webp?v=3) center 26% / cover;
 }
 html[lang="en"] .portrait {
   transform: scaleX(-1);
@@ -1139,5 +1139,314 @@ dialog.leaving::backdrop {
   to {
     opacity: 0;
     transform: translateY(42px);
+  }
+}
+.hero {
+  background: #edd3cd;
+}
+.portrait {
+  right: 30%;
+  background-position: 50% 38%;
+  mask-image: linear-gradient(to right, #000 58%, transparent 100%);
+}
+html[lang="en"] .portrait {
+  right: 0;
+  left: 30%;
+}
+.hero .copy {
+  padding-inline-start: 4.5%;
+}
+.tile span {
+  background: #fffc;
+}
+.tile:nth-child(1) span {
+  background: #ffe7e7d9;
+}
+.tile:nth-child(2) span {
+  background: #e0f6f2d9;
+}
+.tile:nth-child(3) span {
+  background: #f1eafdd9;
+}
+.tile:nth-child(4) span {
+  background: #fff0d5d9;
+}
+img.thumb {
+  object-fit: cover;
+}
+button.service-open,
+.row button.service-open {
+  flex: 1;
+  min-width: 0;
+  text-align: start;
+  background: none;
+  font-size: inherit;
+  justify-content: start;
+  padding: 0;
+  gap: 13px;
+  border-radius: 12px;
+}
+.service-open small {
+  font-weight: 400;
+}
+.row .service-open:active {
+  transform: scale(0.985);
+}
+.row .liked svg {
+  animation: pop 0.38s var(--spring);
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.7);
+  }
+  50% {
+    transform: scale(1.28);
+  }
+}
+.filters button {
+  transition:
+    color 0.2s,
+    background 0.2s,
+    transform 0.2s;
+}
+.results,
+.times,
+.chosen,
+.receipt,
+.sheet.visit,
+.toast {
+  animation: in-place 0.32s var(--spring);
+}
+@keyframes in-place {
+  from {
+    opacity: 0.3;
+    translate: 0 6px;
+  }
+}
+.sheet-head {
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 2;
+  padding: 14px 0 10px;
+  margin: 0 !important;
+}
+.sheet {
+  padding-top: 0;
+}
+.sheet.book .notice {
+  margin: 0 0 5px;
+  color: #756c70;
+  font-size: 12px;
+}
+.sheet.book .row {
+  font-size: 16px;
+  gap: 12px;
+  padding: 12px 0;
+}
+.slot-heading,
+.date-controls,
+.dates,
+.chosen,
+.receipt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.slot-heading {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 10px 0;
+}
+.slot-heading svg {
+  width: 17px;
+}
+.slot-heading small,
+.date-controls {
+  margin-inline-start: auto;
+}
+.date-controls {
+  gap: 3px;
+}
+.date-controls button {
+  padding: 0;
+  width: 40px;
+  min-height: 38px;
+  background: #f6f4f4;
+}
+.dates {
+  overflow: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  padding: 3px 0;
+}
+.dates::-webkit-scrollbar {
+  display: none;
+}
+.dates button {
+  flex: none;
+  scroll-snap-align: center;
+  flex-direction: column;
+  gap: 0;
+  width: 64px;
+  background: #f8f6f5;
+  padding: 7px 1px;
+  border-radius: 18px;
+}
+.dates small {
+  font-size: 11px;
+  line-height: 1.6;
+}
+.dates strong {
+  font-size: 18px;
+}
+.dates button[aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+}
+.dates button[aria-pressed="true"] small {
+  color: white;
+}
+.dates button:disabled:not([aria-pressed="true"]) strong {
+  text-decoration: line-through;
+}
+.times {
+  min-height: 48px;
+}
+.times button {
+  font-variant-numeric: tabular-nums;
+  border-radius: 14px;
+}
+.times button:not(.dark) {
+  background: #f7f5f4;
+}
+.commit {
+  position: sticky;
+  bottom: -1px;
+  background: #fffe;
+  box-shadow: 0 -7px 12px #fffd;
+  padding: 8px 0 calc(14px + env(safe-area-inset-bottom));
+  margin-top: 16px;
+}
+.commit .full {
+  margin-top: 8px;
+}
+.chosen,
+.receipt {
+  justify-content: center;
+  font-size: 14px;
+  min-height: 24px;
+}
+.chosen svg {
+  color: #387367;
+  width: 17px;
+}
+.receipt {
+  padding: 14px;
+  background: #e1f5ef;
+  margin: 10px 0 18px;
+  border-radius: 17px;
+  color: #25564a;
+  font-weight: 600;
+}
+.sheet.book {
+  padding-bottom: 0;
+}
+.search:focus-within {
+  box-shadow: 0 0 0 3px #ecddec;
+  transition: box-shadow 0.2s;
+}
+.search input:focus {
+  outline: none;
+}
+@media (max-width: 680px) {
+  .hero {
+    background: #623e3c;
+  }
+  .portrait,
+  html[lang="en"] .portrait {
+    inset: 0 0 11%;
+    background-position: 39% center;
+    mask-image: linear-gradient(#000 63%, transparent 100%);
+  }
+  .portrait:after {
+    background: linear-gradient(transparent 45%, #38202128 59%, #291119ac);
+  }
+  .hero .copy {
+    padding-inline-start: 22px;
+  }
+  .copy span,
+  .copy p,
+  .copy h1 {
+    text-shadow: 0 1px 7px #2511146e;
+  }
+  .sheet-head {
+    touch-action: none;
+    padding-top: 23px;
+    cursor: grab;
+  }
+  .sheet-head:before {
+    content: "";
+    height: 5px;
+    width: 40px;
+    position: absolute;
+    top: 9px;
+    left: calc(50% - 20px);
+    border-radius: 12px;
+    background: #dedcdb;
+  }
+  .row button.service-open {
+    gap: 9px;
+  }
+  .service .thumb {
+    display: block;
+    width: 46px;
+    height: 50px;
+  }
+  .service .service-open small {
+    font-size: 11.5px;
+  }
+  .row.service {
+    gap: 4px;
+  }
+  .row.service .icon {
+    width: 40px;
+    min-height: 44px;
+  }
+  .sheet.book .thumb {
+    height: 48px;
+    width: 48px;
+  }
+  .sheet.book .notice {
+    line-height: 1.65;
+  }
+  .sheet.book .row {
+    padding-bottom: 0;
+  }
+  .sheet.book {
+    padding-inline: 16px;
+  }
+  .dates button {
+    width: 60px;
+  }
+}
+@media (max-width: 365px) {
+  .service .thumb {
+    width: 38px;
+    height: 43px;
+  }
+  .row.service .icon {
+    width: 32px;
+  }
+  .service-open strong {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
   }
 }
